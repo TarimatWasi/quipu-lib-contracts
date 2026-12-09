@@ -492,6 +492,253 @@ paths:
         "423": { $ref: "#/components/responses/AccountLocked" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /auth/passkeys/config:
+    get:
+      operationId: passkeyConfiguration
+      tags: [auth]
+      security: []
+      summary: Read passkey availability for this origin
+      responses:
+        "200":
+          description: Passkey availability. Browsers enable the pilot only when their origin matches the returned origin.
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, origin]
+                properties:
+                  enabled: { type: boolean }
+                  origin: { type: string, nullable: true }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /auth/passkeys/registration/options:
+    post:
+      operationId: beginPasskeyRegistration
+      tags: [auth]
+      security:
+      - cookieAuth: []
+      summary: Authorize a passkey registration with the current password
+      parameters:
+      - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyRegistrationRequest" }
+      responses:
+        "200":
+          description: Authorize a passkey registration with the current password
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyCreationOptions" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401":
+          description: Invalid passkey proof or missing full session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: CSRF check, eligibility or password confirmation failed, or registration challenge unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Passkeys are disabled or the credential does not belong to the session account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/passkeys/registration/verify:
+    post:
+      operationId: finishPasskeyRegistration
+      tags: [auth]
+      security:
+      - cookieAuth: []
+      summary: Register a passkey after verifying the single-use challenge
+      parameters:
+      - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyRegistrationVerification" }
+      responses:
+        "201":
+          description: Register a passkey after verifying the single-use challenge
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Passkey" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401":
+          description: Invalid passkey proof or missing full session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: CSRF check, eligibility or password confirmation failed, or registration challenge unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Passkeys are disabled or the credential does not belong to the session account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/passkeys/login/options:
+    post:
+      operationId: beginPasskeyLogin
+      tags: [auth]
+      summary: Start discoverable passkey authentication and set a temporary browser binding cookie
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        "200":
+          description: Start discoverable passkey authentication and set a temporary browser binding cookie
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+            Set-Cookie:
+              description: Short-lived HttpOnly, Secure, SameSite=Lax browser binding, scoped to the passkey login paths.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyRequestOptions" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "403":
+          description: CSRF check, eligibility or password confirmation failed, or registration challenge unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Passkeys are disabled or the credential does not belong to the session account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/passkeys/login/verify:
+    post:
+      operationId: finishPasskeyLogin
+      tags: [auth]
+      summary: Verify the assertion and issue the normal session and CSRF cookies
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyLoginVerification" }
+      responses:
+        "200":
+          description: Verify the assertion and issue the normal session and CSRF cookies
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+            Set-Cookie:
+              description: The normal HttpOnly session and refresh cookies and the rotated CSRF cookie.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionInfo" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401":
+          description: Invalid passkey proof or missing full session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: CSRF check, eligibility or password confirmation failed, or registration challenge unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Passkeys are disabled or the credential does not belong to the session account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/passkeys:
+    get:
+      operationId: listPasskeys
+      tags: [auth]
+      security:
+      - cookieAuth: []
+      summary: List active passkeys and registration eligibility
+      responses:
+        "200":
+          description: List active passkeys and registration eligibility
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyList" }
+        "401":
+          description: Invalid passkey proof or missing full session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Passkeys are disabled or the credential does not belong to the session account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /auth/passkeys/{id}/revoke:
+    post:
+      operationId: revokePasskey
+      tags: [auth]
+      security:
+      - cookieAuth: []
+      summary: Revoke an owned passkey after confirming the current password
+      parameters:
+      - $ref: '#/components/parameters/XsrfToken'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyPassword" }
+      responses:
+        "204":
+          description: Revoke an owned passkey after confirming the current password
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "401":
+          description: Invalid passkey proof or missing full session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: CSRF check, eligibility or password confirmation failed, or registration challenge unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Passkeys are disabled or the credential does not belong to the session account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   /auth/logout:
     post:
       parameters:
@@ -3954,6 +4201,75 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/AccountEmailTakenError" }
   schemas:
+    PasskeyPassword:
+      type: object
+      required: [currentPassword]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 128, format: password }
+    PasskeyRegistrationRequest:
+      allOf:
+      - $ref: "#/components/schemas/PasskeyPassword"
+      - type: object
+        required: [name]
+        properties:
+          name: { type: string, minLength: 1, maxLength: 80 }
+    PasskeyCreationOptions:
+      type: object
+      required: [ceremonyId, publicKey]
+      properties:
+        ceremonyId: { type: string, format: uuid }
+        publicKey:
+          description: WebAuthn PublicKeyCredentialCreationOptionsJSON (binary fields in base64url)
+          type: object
+          additionalProperties: true
+    PasskeyRequestOptions:
+      type: object
+      required: [ceremonyId, publicKey]
+      properties:
+        ceremonyId: { type: string, format: uuid }
+        publicKey:
+          description: WebAuthn PublicKeyCredentialRequestOptionsJSON (binary fields in base64url)
+          type: object
+          additionalProperties: true
+    PasskeyRegistrationVerification:
+      type: object
+      required: [ceremonyId, credential]
+      properties:
+        ceremonyId: { type: string, format: uuid }
+        credential:
+          description: WebAuthn RegistrationResponseJSON
+          type: object
+          additionalProperties: true
+    PasskeyLoginVerification:
+      type: object
+      required: [ceremonyId, credential]
+      properties:
+        ceremonyId: { type: string, format: uuid }
+        credential:
+          description: WebAuthn AuthenticationResponseJSON
+          type: object
+          additionalProperties: true
+    Passkey:
+      type: object
+      required: [id, name, createdAt, lastUsedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time, nullable: true }
+    PasskeyList:
+      type: object
+      required: [credentials, registrationAllowed, reason]
+      properties:
+        credentials:
+          type: array
+          items: { $ref: "#/components/schemas/Passkey" }
+        registrationAllowed: { type: boolean }
+        reason:
+          type: string
+          nullable: true
+          enum: [RECOVERY_REQUIRED, NOT_INVITED, ACCOUNT_UNAVAILABLE, null]
+
     ChangeEpoch:
       type: string
       format: uuid
