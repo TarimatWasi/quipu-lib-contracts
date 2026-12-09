@@ -4207,12 +4207,11 @@ components:
       properties:
         currentPassword: { type: string, minLength: 1, maxLength: 128, format: password }
     PasskeyRegistrationRequest:
-      allOf:
-      - $ref: "#/components/schemas/PasskeyPassword"
-      - type: object
-        required: [name]
-        properties:
-          name: { type: string, minLength: 1, maxLength: 80 }
+      type: object
+      required: [currentPassword, name]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 128, format: password }
+        name: { type: string, minLength: 1, maxLength: 80 }
     PasskeyCreationOptions:
       type: object
       required: [ceremonyId, publicKey]
