@@ -4267,6 +4267,7 @@ components:
         reason:
           type: string
           nullable: true
+          description: "NOT_INVITED is deprecated: it is no longer returned, since the pilot invitation was removed. It stays in the enum so consumers keep compiling and is removed in a major version."
           enum: [RECOVERY_REQUIRED, NOT_INVITED, ACCOUNT_UNAVAILABLE, null]
 
     ChangeEpoch:
