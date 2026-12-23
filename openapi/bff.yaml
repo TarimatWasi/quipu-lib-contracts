@@ -4234,9 +4234,14 @@ components:
         currentPassword: { type: string, minLength: 1, maxLength: 128, format: password }
     PasskeyRegistrationRequest:
       type: object
-      required: [currentPassword, name]
+      required: [name]
       properties:
-        currentPassword: { type: string, minLength: 1, maxLength: 128, format: password }
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 128
+          format: password
+          description: "Omitted only while the first passkey offer after activation is open; otherwise required."
         name: { type: string, minLength: 1, maxLength: 80 }
     PasskeyCreationOptions:
       type: object
