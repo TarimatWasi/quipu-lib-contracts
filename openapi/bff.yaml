@@ -739,6 +739,32 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /auth/passkeys/first-offer/decline:
+    post:
+      operationId: declinePasskeyFirstOffer
+      tags: [auth]
+      security:
+      - cookieAuth: []
+      summary: Decline the first passkey offer after activation; from then on every registration asks the current password
+      parameters:
+      - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        "204":
+          description: The first passkey offer is closed
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+        "401":
+          description: Missing full session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: CSRF check failed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /auth/logout:
     post:
       parameters:
@@ -4267,6 +4293,7 @@ components:
         reason:
           type: string
           nullable: true
+          description: "NOT_INVITED is deprecated: it is no longer returned, since the pilot invitation was removed. It stays in the enum so consumers keep compiling and is removed in a major version."
           enum: [RECOVERY_REQUIRED, NOT_INVITED, ACCOUNT_UNAVAILABLE, null]
 
     ChangeEpoch:
